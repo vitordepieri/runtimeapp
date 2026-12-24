@@ -13,13 +13,25 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Achar o projeto
+        shell: bash
+        run: |
+          P=$(find . -maxdepth 3 -name package.json -not -path '*/node_modules/*' | head -1)
+          if [ -z "$P" ]; then echo "::error::Nao achei o package.json. Envie os arquivos do RuntimeApp.zip para o repositorio."; ls -la; exit 1; fi
+          D=$(dirname "$P")
+          echo "DIR=$D" >> "$GITHUB_ENV"
+          echo "Projeto em: $D"; ls -la "$D"
       - name: Instalar dependências
+        shell: bash
+        working-directory: ${{ env.DIR }}
         run: npm install
       - name: Gerar instalador
+        shell: bash
+        working-directory: ${{ env.DIR }}
         run: npm run dist
       - name: Guardar instalador
         uses: actions/upload-artifact@v4
         with:
           name: Runtime-instalador-Windows
-          path: dist/*.exe
+          path: ${{ env.DIR }}/dist/*.exe
           retention-days: 30
