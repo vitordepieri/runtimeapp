@@ -24,11 +24,11 @@
       "painel.html",
       "painel.js",
       "identificar.html",
-      "build/icon.png"
+      "icon.png"
     ],
     "win": {
       "target": "nsis",
-      "icon": "build/icon.png",
+      "icon": "icon.png",
       "artifactName": "Runtime-Setup-${version}.${ext}"
     },
     "nsis": {

@@ -6,7 +6,7 @@ const path = require('path');
 const fs = require('fs');
 
 const SITE = 'https://vntsstagetimer.vercel.app/';
-const ICONE = path.join(__dirname, 'build', 'icon.png');
+const ICONE = path.join(__dirname, 'icon.png');
 // Telas que podem abrir pelo link sem login (cada uma com seu próprio armazenamento)
 const PUBLICAS = ['palco', 'overlay', 'mini', 'agenda'];
 
