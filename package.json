@@ -11,7 +11,7 @@
   },
   "devDependencies": {
     "electron": "latest",
-    "electron-builder": "latest"
+    "electron-builder": "26.18.0"
   },
   "build": {
     "appId": "br.vnts.runtime",
@@ -30,14 +30,6 @@
       "target": "nsis",
       "icon": "icon.png",
       "artifactName": "Runtime-Setup-${version}.${ext}"
-    },
-    "nsis": {
-      "oneClick": false,
-      "perMachine": false,
-      "allowToChangeInstallationDir": true,
-      "createDesktopShortcut": true,
-      "createStartMenuShortcut": true,
-      "shortcutName": "Runtime"
     }
   }
 }
