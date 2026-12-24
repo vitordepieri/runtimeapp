@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Identificar</title>
+<style>
+html,body{margin:0;height:100%;background:transparent;overflow:hidden;font-family:Inter,'Segoe UI',sans-serif}
+.c{position:absolute;inset:0;display:grid;place-items:center;border:10px solid #BE9032;box-sizing:border-box;background:#0b0a07cc}
+.b{text-align:center;color:#f6f2e8}
+.n{font:900 34vh/1 'Segoe UI',sans-serif;color:#BE9032}
+.t{font-size:5vh;font-weight:700;margin-top:2vh}
+.r{font-size:3vh;color:#b9ad92;margin-top:1vh}
+</style></head>
+<body><div class="c"><div class="b"><div class="n" id="n">1</div><div class="t" id="t"></div><div class="r" id="r"></div></div></div>
+<script>
+const q=new URLSearchParams(location.search);
+document.getElementById('n').textContent=q.get('n')||'?';
+document.getElementById('t').textContent=q.get('nome')||'';
+document.getElementById('r').textContent=q.get('r')||'';
+</script></body></html>

@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'">
+<title>Runtime</title>
+<style>
+:root{--bg:#0b0a07;--panel:#16130d;--panel2:#1d1910;--line:#2e2717;--ink:#f6f2e8;--dim:#a99e86;--gold:#BE9032;--gold2:#e2b85a;--ok:#3ecf6e;--bad:#e53935}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,'Segoe UI',system-ui,sans-serif}
+header{display:flex;align-items:center;gap:14px;padding:16px 22px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:2}
+header img{width:40px;height:40px;border-radius:9px}
+.marca{font:900 26px/1 'Segoe UI',sans-serif;letter-spacing:-.05em;color:var(--gold);display:flex;align-items:baseline}
+.ponto{display:inline-block;width:.22em;height:.22em;border-radius:50%;background:var(--ok);margin-left:.1em}
+header .dim{margin-left:auto}
+main{padding:20px 22px 60px;display:grid;gap:18px;max-width:1100px}
+h2{font-size:17px;margin:0 0 10px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+.dim{color:var(--dim)}
+small.dim{font-size:13px}
+button,select,input{font:inherit;color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 12px;min-height:40px}
+button{cursor:pointer;font-weight:600}
+button:hover{border-color:var(--gold)}
+button.gold{background:var(--gold);border-color:var(--gold);color:#140f05}
+button.verm:hover{border-color:var(--bad);color:#ff9a9a}
+input[type=checkbox]{min-height:0;width:20px;height:20px;accent-color:var(--gold)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.mons{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}
+.mon{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:center}
+.mon .n{grid-row:span 2;font:900 34px/1 'Segoe UI';color:var(--gold);width:44px;text-align:center}
+.mon b{font-weight:600}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--dim);font-weight:600;padding:6px 8px;border-bottom:1px solid var(--line)}
+td{padding:8px;border-bottom:1px solid var(--line);vertical-align:middle}
+td input[type=text]{width:100%}
+td select{width:100%}
+.st{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;white-space:nowrap}
+.st i{width:9px;height:9px;border-radius:50%;background:#555}
+.st.on{color:#5fe08a}.st.on i{background:var(--ok)}
+.acoes{display:flex;gap:6px;justify-content:flex-end}
+.acoes button{min-height:34px;padding:6px 10px}
+.barra{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+#salvo{font-size:13px}
+.aviso{background:#2a2010;border:1px solid #5a4520;color:#f3d79a;border-radius:10px;padding:10px 12px;font-size:14px}
+label.op{display:flex;gap:10px;align-items:center}
+</style></head>
+<body>
+<header>
+  <img src="build/icon.png" alt="">
+  <div class="marca">runtime<i class="ponto"></i></div>
+  <span class="dim">VNTS Mídia · app de computador <span id="ver"></span></span>
+  <button id="bSite" title="Abrir o site do Runtime no navegador">Abrir site</button>
+</header>
+<main>
+  <section class="card">
+    <div class="barra"><h2>Monitores conectados</h2><button id="bIdent">Identificar monitores</button></div>
+    <div class="mons" id="mons"></div>
+    <small class="dim">"Identificar" mostra um número grande em cada monitor por 4 segundos. Ligou ou desligou um HDMI? A lista se atualiza sozinha.</small>
+  </section>
+
+  <section class="card">
+    <h2>Link sem login (para as telas de palco)</h2>
+    <div class="row"><input type="text" id="chave" style="flex:1;min-width:280px" placeholder="Cole aqui o link sem login de Ajustes → Links sem login">
+    </div>
+    <small class="dim">Palco, Overlay, Mini e Agenda abrem por esse link e não pedem senha. Sem ele, entram com o login do Operador.</small>
+  </section>
+
+  <section class="card">
+    <div class="barra"><h2>Telas</h2><div class="row"><button id="bAdd">+ Adicionar tela</button></div></div>
+    <table>
+      <thead><tr><th style="width:18%">Nome</th><th style="width:15%">Tela do Runtime</th><th style="width:22%">Monitor</th><th>Tela cheia</th><th style="width:17%">Quem é (Palco)</th><th>Situação</th><th></th></tr></thead>
+      <tbody id="telas"></tbody>
+    </table>
+    <small class="dim">"Quem é" vale para telas de Palco: use o mesmo nome cadastrado em Ajustes do Runtime (ex.: Pregador). Em branco = Geral.</small>
+  </section>
+
+  <section class="card">
+    <h2>Ao abrir</h2>
+    <div class="row" style="gap:22px">
+      <label class="op"><input type="checkbox" id="oIniciar"> Abrir todas as telas quando o app abrir</label>
+      <label class="op"><input type="checkbox" id="oWindows"> Abrir o app junto com o Windows</label>
+    </div>
+  </section>
+
+  <div class="barra">
+    <div class="row">
+      <button class="gold" id="bAbrir">▶ Abrir todas as telas</button>
+      <button id="bRecarregar">↻ Recarregar telas</button>
+      <button class="verm" id="bFechar">■ Fechar todas</button>
+    </div>
+    <div class="row"><span id="salvo" class="dim"></span><button id="bSalvar">Salvar</button></div>
+  </div>
+  <div class="aviso">Dica: nas telas, <b>F11</b> entra e sai da tela cheia e <b>Ctrl + R</b> recarrega. Com o app aberto, o computador não apaga a tela.</div>
+</main>
+<script src="painel.js"></script>
+</body></html>
