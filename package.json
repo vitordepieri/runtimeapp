@@ -1,7 +1,7 @@
 {
   "name": "runtime-vnts",
   "productName": "Runtime",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Runtime · cronômetro de palco da VNTS, com cada tela no monitor certo",
   "author": "VNTS Mídia",
   "main": "main.js",
@@ -21,9 +21,12 @@
       "main.js",
       "preload-tela.js",
       "preload-painel.js",
+      "preload-principal.js",
       "painel.html",
       "painel.js",
       "identificar.html",
+      "sem-internet.html",
+      "sem-internet.js",
       "icon.png"
     ],
     "win": {

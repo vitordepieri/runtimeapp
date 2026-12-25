@@ -15,7 +15,6 @@ const PADRAO = {
   abrirAoIniciar: false,
   abrirComWindows: false,
   telas: [
-    { id: 't1', nome: 'Operador', vista: 'operador', monitor: null, cheia: false, tela: '' },
     { id: 't2', nome: 'Palco (splitter)', vista: 'palco', monitor: null, cheia: true, tela: '' }
   ]
 };
@@ -31,7 +30,8 @@ function salvarConfig(c) {
 }
 
 let cfg;
-let painel = null;
+let painel = null;      // janela de Telas e monitores
+let principal = null;   // janela principal: o site do Runtime
 const janelas = new Map();   // id da tela -> BrowserWindow
 let bloqueioSono = null;
 
@@ -156,11 +156,32 @@ function avisarPainel() {
 function estado() {
   return { monitores: monitores(), config: cfg, abertas: [...janelas.keys()], versao: app.getVersion() };
 }
+function abrirPrincipal() {
+  if (principal && !principal.isDestroyed()) { if (principal.isMinimized()) principal.restore(); principal.show(); principal.focus(); return; }
+  principal = new BrowserWindow({
+    width: 1400, height: 900, minWidth: 900, minHeight: 600, show: false,
+    title: 'Runtime', backgroundColor: '#0b0a07', autoHideMenuBar: true, icon: ICONE,
+    webPreferences: { partition: 'persist:runtime', preload: path.join(__dirname, 'preload-principal.js'), contextIsolation: true, sandbox: false }
+  });
+  principal.setMenuBarVisibility(false);
+  principal.once('ready-to-show', () => { principal.maximize(); principal.show(); });
+  principal.webContents.setWindowOpenHandler(({ url }) => { shell.openExternal(url); return { action: 'deny' }; });
+  principal.webContents.on('before-input-event', (e, inp) => {
+    if (inp.type !== 'keyDown') return;
+    if (inp.key === 'F11') { e.preventDefault(); principal.setFullScreen(!principal.isFullScreen()); }
+    if (inp.control && inp.shift && inp.key.toLowerCase() === 't') { e.preventDefault(); abrirPainel(); }
+  });
+  principal.webContents.on('did-fail-load', (e, code, desc, url, main) => {
+    if (main) principal.loadFile(path.join(__dirname, 'sem-internet.html'));
+  });
+  principal.on('closed', () => { principal = null; });
+  principal.loadURL(SITE);
+}
 function abrirPainel() {
   if (painel && !painel.isDestroyed()) { painel.show(); painel.focus(); return; }
   painel = new BrowserWindow({
     width: 1100, height: 760, minWidth: 820, minHeight: 560,
-    title: 'Runtime', backgroundColor: '#0b0a07', autoHideMenuBar: true, icon: ICONE,
+    title: 'Runtime · Telas e monitores', backgroundColor: '#0b0a07', autoHideMenuBar: true, icon: ICONE,
     webPreferences: { preload: path.join(__dirname, 'preload-painel.js'), contextIsolation: true }
   });
   painel.setMenuBarVisibility(false);
@@ -182,17 +203,20 @@ ipcMain.handle('abrir', (e, id) => { if (id) { const t = cfg.telas.find(x => x.i
 ipcMain.handle('fechar', (e, id) => { if (id) fecharTela(id); else fecharTodas(); return estado(); });
 ipcMain.handle('recarregar', () => { recarregarTodas(); return estado(); });
 ipcMain.handle('identificar', () => { identificar(); return true; });
-ipcMain.handle('abrirSite', () => { shell.openExternal(SITE); return true; });
+ipcMain.handle('abrirSite', () => { abrirPrincipal(); return true; });
+ipcMain.handle('abrirConfigTelas', () => { abrirPainel(); return true; });
+ipcMain.handle('versao', () => app.getVersion());
+ipcMain.handle('tentarDeNovo', () => { if (principal && !principal.isDestroyed()) principal.loadURL(SITE); return true; });
 
 /* ---------- inicialização ---------- */
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
-  app.on('second-instance', () => abrirPainel());
+  app.on('second-instance', () => abrirPrincipal());
   app.whenReady().then(() => {
     Menu.setApplicationMenu(null);
     cfg = lerConfig();
-    abrirPainel();
+    abrirPrincipal();
     screen.on('display-added', reposicionar);
     screen.on('display-removed', reposicionar);
     screen.on('display-metrics-changed', reposicionar);
