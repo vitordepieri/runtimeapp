@@ -1,7 +1,7 @@
 // Runtime · app de computador (Windows)
 // Abre cada tela do Runtime no monitor certo, em tela cheia, e reposiciona sozinho
 // quando um monitor ou HDMI é desligado e ligado de novo.
-const { app, BrowserWindow, screen, ipcMain, powerSaveBlocker, shell, Menu } = require('electron');
+const { app, BrowserWindow, screen, ipcMain, powerSaveBlocker, shell, Menu, session } = require('electron');
 const path = require('path');
 const fs = require('fs');
 
@@ -96,7 +96,13 @@ function abrirTela(t) {
   encaixar(w, t);
   w.once('ready-to-show', () => { w.show(); encaixar(w, t); });
   w.webContents.on('did-finish-load', () => {
-    if (t.cheia && t.vista !== 'operador' && t.vista !== 'controle') w.webContents.insertCSS('*{cursor:none!important}');
+    // Esconde o mouse só depois de 3 s parado; mexeu, ele volta na hora
+    if (t.cheia && t.vista !== 'operador' && t.vista !== 'controle') {
+      w.webContents.insertCSS('html.rt-sem-mouse,html.rt-sem-mouse *{cursor:none!important}');
+      w.webContents.executeJavaScript(`(()=>{if(window.__rtMouse)return;window.__rtMouse=1;let t;const el=document.documentElement;
+        const mexeu=()=>{el.classList.remove('rt-sem-mouse');clearTimeout(t);t=setTimeout(()=>el.classList.add('rt-sem-mouse'),3000)};
+        ['mousemove','mousedown','wheel','keydown'].forEach(ev=>addEventListener(ev,mexeu,{passive:true}));mexeu();})()`).catch(() => {});
+    }
   });
   // F11 alterna tela cheia; Ctrl+R recarrega
   w.webContents.on('before-input-event', (e, inp) => {
@@ -170,6 +176,7 @@ function abrirPrincipal() {
     if (inp.type !== 'keyDown') return;
     if (inp.key === 'F11') { e.preventDefault(); principal.setFullScreen(!principal.isFullScreen()); }
     if (inp.control && inp.shift && inp.key.toLowerCase() === 't') { e.preventDefault(); abrirPainel(); }
+    if (inp.key === 'F5' || (inp.control && inp.key.toLowerCase() === 'r')) { e.preventDefault(); principal.webContents.reloadIgnoringCache(); }
   });
   principal.webContents.on('did-fail-load', (e, code, desc, url, main) => {
     if (main) principal.loadFile(path.join(__dirname, 'sem-internet.html'));
@@ -208,14 +215,30 @@ ipcMain.handle('abrirConfigTelas', () => { abrirPainel(); return true; });
 ipcMain.handle('versao', () => app.getVersion());
 ipcMain.handle('tentarDeNovo', () => { if (principal && !principal.isDestroyed()) principal.loadURL(SITE); return true; });
 
+/* ---------- sempre a versão mais nova do site ---------- */
+// O site guarda uma cópia para funcionar como app (service worker). No app isso
+// pode prender uma versão antiga, então a cada abertura a cópia é apagada.
+// O login continua salvo.
+async function limparCacheDoSite() {
+  const parts = ['persist:runtime', ...((cfg && cfg.telas) || []).map(t => 'persist:tela-' + t.id)];
+  for (const p of parts) {
+    try {
+      const s = session.fromPartition(p);
+      await s.clearCache();
+      await s.clearStorageData({ storages: ['serviceworkers', 'cachestorage'] });
+    } catch (e) { /* segue mesmo assim */ }
+  }
+}
+
 /* ---------- inicialização ---------- */
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
   app.on('second-instance', () => abrirPrincipal());
-  app.whenReady().then(() => {
+  app.whenReady().then(async () => {
     Menu.setApplicationMenu(null);
     cfg = lerConfig();
+    await limparCacheDoSite();
     abrirPrincipal();
     screen.on('display-added', reposicionar);
     screen.on('display-removed', reposicionar);
